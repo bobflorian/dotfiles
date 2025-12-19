@@ -1,0 +1,144 @@
+# Condensed prompt with your Tide features preserved
+# Left: directory, git | Right: status indicators, context, duration, tools
+
+# Add blank line between commands for visual separation
+add_newline = true
+
+format = """$directory$git_branch$git_status$character"""
+right_format = """$jobs$direnv$python$nodejs$cmd_duration$username$hostname$battery"""
+
+# Faster prompt - don't wait too long for git info
+command_timeout = 500
+
+# Prompt character - shows vi mode and exit status via color
+[character]
+success_symbol = "[❯](green)"
+error_symbol = "[❯](red)"
+vimcmd_symbol = "[❮](yellow)"
+vimcmd_replace_one_symbol = "[❮](purple)"
+vimcmd_replace_symbol = "[❮](purple)"
+vimcmd_visual_symbol = "[❮](cyan)"
+
+# Directory - last 2 folders, truncate at repo root
+[directory]
+truncation_length = 2
+truncate_to_repo = true
+style = "cyan"
+format = "[$path]($style) "
+
+# Git branch - compact with truncation
+[git_branch]
+format = "[$branch]($style) "
+style = "green"
+truncation_length = 20
+truncation_symbol = "…"
+
+# Git status - minimal icons
+[git_status]
+format = '[$all_status$ahead_behind]($style) '
+style = "yellow"
+conflicted = "="
+ahead = "↑"
+behind = "↓"
+diverged = "↕"
+untracked = "?"
+stashed = "≡"
+modified = "!"
+staged = "+"
+deleted = "x"
+
+# Background jobs indicator (like Tide)
+[jobs]
+symbol = "✦"
+style = "blue"
+format = "[$symbol$number]($style) "
+number_threshold = 1
+
+# Direnv indicator (like Tide)
+[direnv]
+format = "[$symbol$allowed]($style) "
+symbol = "▼"
+style = "yellow"
+allowed_msg = ""
+denied_msg = "!"
+disabled = false
+
+# Python virtualenv
+[python]
+format = '[py:$virtualenv]($style) '
+style = "blue"
+detect_files = []
+detect_extensions = []
+
+# Node.js - only in node projects
+[nodejs]
+format = '[node:$version](green) '
+detect_files = []
+detect_extensions = []
+detect_folders = ["node_modules"]
+
+# Command duration - show if > 2s
+[cmd_duration]
+min_time = 2000
+format = "[$duration](yellow) "
+
+# Username - only show in SSH sessions (like Tide context)
+[username]
+show_always = false
+style_user = "yellow"
+format = "[$user]($style)"
+
+# Hostname - only show in SSH sessions
+[hostname]
+ssh_only = true
+style = "yellow"
+format = "[@$hostname]($style) "
+
+# Disable modules you don't need
+[aws]
+disabled = true
+
+[docker_context]
+disabled = true
+
+[gcloud]
+disabled = true
+
+[kubernetes]
+disabled = true
+
+[package]
+disabled = true
+
+[rust]
+disabled = true
+
+[golang]
+disabled = true
+
+[java]
+disabled = true
+
+[terraform]
+disabled = true
+
+[ruby]
+disabled = true
+
+[php]
+disabled = true
+
+# Battery - only show when low (useful on Mac laptop)
+[battery]
+full_symbol = ""
+charging_symbol = "⚡"
+discharging_symbol = ""
+disabled = false
+
+[[battery.display]]
+threshold = 20
+style = "red"
+
+[[battery.display]]
+threshold = 40
+style = "yellow"
