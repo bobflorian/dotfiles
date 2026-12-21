@@ -4,11 +4,18 @@ if status is-interactive
     # Suppress nvm prefix warning (project .npmrc has devcontainer prefix)
     set -gx NVM_SUPPRESS_PREFIX_CHECK true
 
+    # Linux installs starship/zoxide to ~/.local/bin; macOS gets them from Homebrew
+    fish_add_path -g ~/.local/bin
+
     # Use Starship prompt (replaces Tide)
-    ~/.local/bin/starship init fish | source
+    if type -q starship
+        starship init fish | source
+    end
 
     # Zoxide (smarter cd - use 'z dirname')
-    ~/.local/bin/zoxide init fish | source
+    if type -q zoxide
+        zoxide init fish | source
+    end
 
     # Abbreviations (expand as you type)
     abbr -a g git
@@ -79,11 +86,17 @@ function sync
 
     echo "📥 Syncing $current_branch with $main_branch..."
 
-    # Stash any uncommitted changes
-    set has_changes (git status --porcelain)
-    if test -n "$has_changes"
+    # Stash any uncommitted changes, including untracked files. Compare the
+    # stash ref before and after so we only ever pop a stash this run created.
+    set -l stash_ref ""
+    if test -n "$(git status --porcelain)"
         echo "💾 Stashing uncommitted changes..."
-        git stash push -m "sync-stash-(date '+%Y%m%d-%H%M%S')"
+        set -l stash_before (git rev-parse -q --verify refs/stash)
+        git stash push -u -m "sync-stash-$(date '+%Y%m%d-%H%M%S')"
+        set -l stash_after (git rev-parse -q --verify refs/stash)
+        if test -n "$stash_after"; and test "$stash_after" != "$stash_before"
+            set stash_ref $stash_after
+        end
     end
 
     # Do the sync
@@ -96,22 +109,32 @@ function sync
         git push origin $current_branch
         echo "✅ Synced and pushed!"
 
-        # Restore stashed changes if any
-        if test -n "$has_changes"
+        # Restore the stash this run created, if any
+        if test -n "$stash_ref"
             echo "📦 Restoring stashed changes..."
-            git stash pop
+            _sync_pop_stash $stash_ref
         end
     else
         echo "⚠️  Conflicts detected! Resolve them, then run:"
         echo "    git add ."
         echo "    git commit"
         echo "    git push"
-        if test -n "$has_changes"
+        if test -n "$stash_ref"
             echo ""
-            echo "📦 Your changes are stashed. After resolving conflicts, run:"
-            echo "    git stash pop"
+            echo "📦 Your changes are stashed as $stash_ref. After resolving conflicts, run:"
+            echo "    _sync_pop_stash $stash_ref"
         end
     end
+end
+
+# Pop the stash entry whose commit is $argv[1] (not just stash@{0})
+function _sync_pop_stash
+    set -l entry (git stash list --format='%H %gd' | string match -r -g "^$argv[1] (\S+)\$")
+    if test -z "$entry"
+        echo "⚠️  Stash $argv[1] not found; leaving stashes untouched"
+        return 1
+    end
+    git stash pop $entry
 end
 
 # Quick WIP commit and push
@@ -188,7 +211,7 @@ function eod
     if test -n "$changes"
         echo "💾 Saving uncommitted work..."
         git add -A
-        git commit -m "End of day checkpoint - (date '+%Y-%m-%d')"
+        git commit -m "End of day checkpoint - $(date '+%Y-%m-%d')"
         git push origin $current_branch
     else
         echo "✨ No uncommitted changes"

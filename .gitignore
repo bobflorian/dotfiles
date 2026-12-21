@@ -1,3 +1,6 @@
 fish_history
 fishd.*
 *.local.fish
+env.fish
+*.secret.fish
+fish_variables
