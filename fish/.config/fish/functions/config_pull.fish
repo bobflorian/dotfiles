@@ -1,44 +1,17 @@
-function config_pull --description 'Pull latest Fish config'
-    cd ~/dotfiles
-    git pull
-    
-    # Clear Mac-specific Z plugin paths
-    set --erase Z_DATA
-    set --erase Z_DATA_DIR 
-    set --erase Z_EXCLUDE
+function config_pull --description 'Pull latest Fish config and update plugins'
+    # ~/.config/fish is a symlink into the repo (see install.sh), so a pull
+    # updates the live config directly.
+    set -l repo (git -C (path resolve $__fish_config_dir) rev-parse --show-toplevel 2>/dev/null)
+    if test -z "$repo"
+        echo "❌ ~/.config/fish is not inside a git repo. Run install.sh first."
+        return 1
+    end
+    git -C $repo pull --ff-only; or return
 
-    # Create directories
-    mkdir -p ~/.config/fish/{functions,conf.d,completions}
-    mkdir -p ~/.local/share/z
-
-    # Check and install Fisher (plugin manager)
+    # Install Fisher if missing, then sync plugins to fish_plugins
     if not functions -q fisher
         echo "Installing Fisher plugin manager..."
         curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source
     end
-
-    # Common plugins to check/install
-    set plugins \
-        "jorgebucaran/fisher" \
-        "jethrokuan/z" \
-        "PatrickF1/fzf.fish" \
-        "edc/bass"
-
-    for plugin in $plugins
-        if not fisher list | grep -q $plugin
-            echo "Installing $plugin..."
-            fisher install $plugin
-        end
-    end
-
-    # Copy config files
-    cp -r fish/.config/fish/functions/* ~/.config/fish/functions/
-    cp -r fish/.config/fish/conf.d/* ~/.config/fish/conf.d/
-    cp fish/.config/fish/config.fish ~/.config/fish/
-    
-    if test -f fish/.config/fish/env.fish
-        cp fish/.config/fish/env.fish ~/.config/fish/
-    end
-    
-    cd -
+    fisher update
 end
